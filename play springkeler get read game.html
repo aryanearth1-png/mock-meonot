@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sprinkler Hero World Deluxe</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+    <style>
+        body{margin:0;overflow:hidden;font-family:"Trebuchet MS",sans-serif;background:#89c8ff;touch-action:none}
+        #ui,#hint,#overlay,#tv,#map{position:absolute;z-index:10;color:#fff}
+        #ui{top:12px;left:12px;display:flex;flex-direction:column;gap:8px;max-width:min(420px,calc(100vw - 24px))}
+        .panel{background:rgba(7,18,30,.72);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:12px 15px;backdrop-filter:blur(8px);box-shadow:0 12px 28px rgba(0,0,0,.28)}
+        .stat{font-size:18px;font-weight:700;line-height:1.4}.small{font-size:14px;line-height:1.45}
+        #hint{left:50%;bottom:36px;transform:translateX(-50%);max-width:min(720px,calc(100vw - 24px));width:max-content}
+        #overlay,#tv,#map{inset:0;display:flex;align-items:center;justify-content:center;padding:18px}
+        #overlay{background:linear-gradient(180deg,rgba(3,13,24,.95),rgba(9,9,18,.96))}
+        #tv,#map{display:none;background:rgba(0,0,0,.6)}
+        .card{width:min(920px,100%);background:rgba(10,20,30,.86);border:1px solid rgba(255,255,255,.15);border-radius:24px;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.45);text-align:center}
+        .title{font-size:clamp(30px,4vw,54px);margin:0 0 12px}.subtitle{font-size:18px;line-height:1.6;opacity:.92}
+        .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:18px 0;text-align:left}
+        .box{background:rgba(255,255,255,.06);padding:14px;border-radius:16px}
+        .box strong{display:block;color:#92efff;margin-bottom:8px}
+        .btns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:18px}
+        button,input{border:none;border-radius:15px;font-size:17px}
+        button{padding:13px 20px;background:linear-gradient(180deg,#93ffd6,#37d999);font-weight:900;cursor:pointer}
+        .gold{background:linear-gradient(180deg,#ffef9b,#f1cc4f)}.red{background:linear-gradient(180deg,#ff9999,#ff5f5f)}
+        input{padding:14px 18px;width:min(340px,100%);background:rgba(255,255,255,.11);color:#fff;border:1px solid rgba(255,255,255,.22)}
+        #joy{position:absolute;bottom:32px;left:32px;width:120px;height:120px;display:none;border-radius:60px;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.22);z-index:12}
+        #knob{position:absolute;top:35px;left:35px;width:50px;height:50px;border-radius:25px;background:#fff;box-shadow:0 0 16px rgba(0,0,0,.35)}
+        #tvscreen{height:240px;border-radius:18px;margin:12px 0 16px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;background:linear-gradient(135deg,#132139,#294963,#0c1018)}
+        .mapgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:14px 0}
+        @media (max-width:700px){#hint{bottom:150px;width:calc(100vw - 24px)}.subtitle{font-size:16px}}
+    </style>
+</head>
+<body>
+    <div id="ui">
+        <div class="panel">
+            <div class="stat">Player: <span id="pname">---</span></div>
+            <div class="stat">Lives: <span id="lives">5</span></div>
+            <div class="stat">Orbs: <span id="score">0</span> / <span id="goal">60</span></div>
+            <div class="stat">Wallet: <span id="wallet">0</span></div>
+            <div class="stat">Time: <span id="tod">Day</span></div>
+        </div>
+        <div class="panel small" id="status">Find the hotel key, survive the sprinkler, then unlock the helicopter.</div>
+        <div class="panel small">Keys: WASD move, Shift run, mouse look, E interact, H helicopter, P autopilot map.</div>
+    </div>
+    <div id="hint"><div class="panel"><span id="hinttxt">Find the hotel key. The sprinkler is more dangerous now.</span></div></div>
+    <div id="overlay">
+        <div class="card" id="startcard">
+            <h1 class="title">SPRINKLER HERO WORLD DELUXE</h1>
+            <p class="subtitle">Water now cuts life even when it sprays above your head or when you stand near the top of the sprinkler shower. Find the hotel key, sleep in the giant hotel, turn night on with rain, use the TV, unlock the helicopter, collect sky orbs, and say bye bye to the zombies and sprinkler.</p>
+            <input id="username" maxlength="18" placeholder="Enter your name...">
+            <div class="grid">
+                <div class="box"><strong>World Upgrade</strong> Bigger ground, trees, animals, garage, hotel, helipad, better lights, and more objects.</div>
+                <div class="box"><strong>New Danger</strong> Stronger sprinkler, head-level water damage, zombies outside, and harder solid walls.</div>
+                <div class="box"><strong>Hotel Life</strong> Key locked hotel, bed sleep, TV, sofa, warm lights, and zombies cannot enter.</div>
+                <div class="box"><strong>Vehicles</strong> Mercedes-style car in the garage, helicopter entry, autopilot, and sky orb collecting.</div>
+            </div>
+            <div class="btns">
+                <button onclick="preStart('desktop')">DESKTOP</button>
+                <button class="gold" onclick="preStart('mobile')">MOBILE</button>
+            </div>
+        </div>
+        <div class="card" id="endcard" style="display:none">
+            <h1 class="title" id="endtitle">YOU ESCAPED</h1>
+            <p class="subtitle" id="endtxt"></p>
+            <div class="btns"><button onclick="location.reload()">PLAY AGAIN</button></div>
+        </div>
+    </div>
+    <div id="tv">
+        <div class="card" style="width:min(720px,100%)">
+            <h2>Hotel TV</h2>
+            <div id="tvscreen">RAINY NIGHT MOVIE MODE</div>
+            <div class="btns">
+                <button onclick="toggleTv(true)">TURN ON TV</button>
+                <button class="gold" onclick="toggleTv(false)">TURN OFF TV</button>
+                <button class="red" onclick="closeTv()">CLOSE</button>
+            </div>
+        </div>
+    </div>
+    <div id="map">
+        <div class="card" style="width:min(720px,100%)">
+            <h2>Autopilot Map</h2>
+            <p class="subtitle">Choose a point and your helicopter or Mercedes will travel there automatically.</p>
+            <div class="mapgrid">
+                <button onclick="setAutopilot('hotel')">Hotel</button>
+                <button onclick="setAutopilot('helipad')">Helipad</button>
+                <button onclick="setAutopilot('garage')">Garage</button>
+                <button onclick="setAutopilot('forest')">Forest</button>
+                <button onclick="setAutopilot('lake')">Lake</button>
+                <button onclick="setAutopilot('sprinkler')">Sprinkler</button>
+            </div>
+            <div class="btns"><button class="red" onclick="closeMap()">CLOSE</button></div>
+        </div>
+    </div>
+    <div id="joy"><div id="knob"></div></div>
+    <script>
+        let scene,camera,renderer,clock,player,sprinkler,hotel,hotelDoor,helicopter,car,tvMesh,tvLight,sun,amb,moon,rainGroup;
+        let water=[],orbs=[],zombies=[],animals=[],colliders=[],interactables=[],outdoor=[],police=[];
+        let score=0,lives=5,wallet=0,goal=60,userName="",isMobile=false,isNight=false,tvOn=false,hotelKey=false,heliKey=false,inHotel=false,inHeli=false,inCar=false,sleeping=false,won=false,audioReady=false,policeAlert=false,isJailed=false,jailTimer=0;
+        let yaw=0,pitch=0,moveVec,joyOn=false,joyStart={x:0,y:0},autopilot=null,sprinklerCd=0,zombieCd=0,lastHeliPos=null,helicopterCrashed=false;
+        let spawn,hotelPos,helipadPos,garagePos,forestPos,lakePos,sprinkPos;
+        let keyState={};
+        const world=560;
+        function setupPoints(){spawn=new THREE.Vector3(0,0,72);hotelPos=new THREE.Vector3(-130,0,-82);helipadPos=new THREE.Vector3(150,0,-72);garagePos=new THREE.Vector3(126,0,88);forestPos=new THREE.Vector3(-180,0,138);lakePos=new THREE.Vector3(40,0,192);sprinkPos=new THREE.Vector3(0,0,0)}
+        function preStart(mode){if(!window.THREE){alert("Three.js could not load, so the game cannot start. Please open the file with internet on and try again.");return;}isMobile=mode==="mobile";userName=document.getElementById("username").value.trim()||"Sprinkler Hero";document.getElementById("pname").innerText=userName;document.getElementById("goal").innerText=goal;document.getElementById("overlay").style.display="none";if(isMobile)document.getElementById("joy").style.display="block";init();if(!isMobile)document.body.requestPointerLock?.();startAudio()}
+        function init(){setupPoints();moveVec=new THREE.Vector3();scene=new THREE.Scene();scene.background=new THREE.Color(0x86c6ff);scene.fog=new THREE.FogExp2(0x95cfff,.0038);clock=new THREE.Clock();camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,1500);renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);lights();worldBuild();playerBuild();sprinklerBuild();hotelBuild();garageBuild();heliBuild();forestBuild();animalBuild();keysOrbs();zombieBuild();policeBuild();rainBuild();controls();ui();hint("Find the hotel key first. The hotel walls are solid.");animate()}
+        function lights(){sun=new THREE.DirectionalLight(0xfff2c7,1.45);sun.position.set(120,180,80);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);amb=new THREE.AmbientLight(0xffffff,.75);scene.add(amb);moon=new THREE.DirectionalLight(0x9cc8ff,.08);moon.position.set(-160,120,-60);scene.add(moon)}
+        function tex(a,b,size=256,tiles=8,line=null){const c=document.createElement("canvas");c.width=size;c.height=size;const x=c.getContext("2d"),t=size/tiles;for(let iy=0;iy<tiles;iy++)for(let ix=0;ix<tiles;ix++){x.fillStyle=(ix+iy)%2?a:b;x.fillRect(ix*t,iy*t,t,t)}if(line){x.strokeStyle=line;x.lineWidth=2;for(let i=0;i<=tiles;i++){x.beginPath();x.moveTo(0,i*t);x.lineTo(size,i*t);x.stroke();x.beginPath();x.moveTo(i*t,0);x.lineTo(i*t,size);x.stroke()}}const out=new THREE.CanvasTexture(c);out.wrapS=out.wrapT=THREE.RepeatWrapping;return out}
+        function grassTex(){const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d"),g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,"#6db956");g.addColorStop(1,"#4d8d41");x.fillStyle=g;x.fillRect(0,0,256,256);for(let i=0;i<1700;i++){const px=Math.random()*256,py=Math.random()*256,h=Math.random()*12+4;x.strokeStyle=i%5?"#396d33":"#86d16d";x.beginPath();x.moveTo(px,py);x.lineTo(px+Math.random()*3-1.5,py-h);x.stroke()}const out=new THREE.CanvasTexture(c);out.wrapS=out.wrapT=THREE.RepeatWrapping;return out}
+        function worldBuild(){const g=grassTex();g.repeat.set(26,26);const ground=new THREE.Mesh(new THREE.PlaneGeometry(world,world),new THREE.MeshStandardMaterial({map:g,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);const roadTex=tex("#6f7278","#595d63",256,6,"#80858d");roadTex.repeat.set(2,12);plane(16,250,112,.03,20,roadTex);plane(150,14,45,.03,84,roadTex);const lake=new THREE.Mesh(new THREE.CircleGeometry(28,40),new THREE.MeshStandardMaterial({color:0x3e95df,transparent:true,opacity:.82,roughness:.2}));lake.rotation.x=-Math.PI/2;lake.position.copy(lakePos).setY(.05);scene.add(lake);boxCol(0,4,-world/2,world,8,8,true,0x5d7c3b);boxCol(0,4,world/2,world,8,8,true,0x5d7c3b);boxCol(-world/2,4,0,8,8,world,true,0x5d7c3b);boxCol(world/2,4,0,8,8,world,true,0x5d7c3b);for(let i=0;i<24;i++)cloud();for(let i=0;i<24;i++)rock()}
+        function plane(w,h,x,y,z,map){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map,roughness:.95}));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);scene.add(m)}
+        function cloud(){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.92});for(let i=0;i<5;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(2.8+Math.random()*1.8,10,10),m);p.position.set(i*2.5,Math.random()*1.2,Math.random()*1.8-.9);g.add(p)}g.position.set(Math.random()*260-130,32+Math.random()*16,Math.random()*260-130);scene.add(g)}
+        function rock(){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(1+Math.random()*1.5),new THREE.MeshStandardMaterial({color:0x8a8a87,roughness:1}));r.position.set(Math.random()*300-150,.8,Math.random()*300-150);if(r.position.distanceTo(sprinkPos)<25||r.position.distanceTo(hotelPos)<55)return;r.castShadow=r.receiveShadow=true;scene.add(r)}
+        function playerBuild(){player=new THREE.Group();const shirt=new THREE.Mesh(new THREE.CapsuleGeometry(.55,1.2,6,14),new THREE.MeshStandardMaterial({color:0x1f6dff}));shirt.position.y=1.25;shirt.castShadow=true;const head=new THREE.Mesh(new THREE.SphereGeometry(.34,18,18),new THREE.MeshStandardMaterial({color:0xffd4b3}));head.position.y=2.3;head.castShadow=true;player.add(shirt,head,limb(-.18,.48),limb(.18,.48),arm(-.68,1.58,.55),arm(.68,1.58,-.55));player.position.copy(spawn);scene.add(player)}
+        function limb(x,y){const m=new THREE.Mesh(new THREE.CylinderGeometry(.11,.12,.9,10),new THREE.MeshStandardMaterial({color:0x26303d}));m.position.set(x,y,0);return m}
+        function arm(x,y,rot){const m=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.84,10),new THREE.MeshStandardMaterial({color:0xffd4b3}));m.position.set(x,y,0);m.rotation.z=rot;return m}
+        function sprinklerBuild(){sprinkler=new THREE.Group();const a=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.4,.8,24),new THREE.MeshStandardMaterial({color:0x2f3136})),b=new THREE.Mesh(new THREE.CylinderGeometry(.24,.28,1.2,12),new THREE.MeshStandardMaterial({color:0x858f99,metalness:.8,roughness:.3})),c=new THREE.Mesh(new THREE.BoxGeometry(1.6,.25,.35),new THREE.MeshStandardMaterial({color:0x9ca8b2,metalness:.85,roughness:.2})),ring=new THREE.Mesh(new THREE.RingGeometry(10,16,64),new THREE.MeshBasicMaterial({color:0x48d4ff,transparent:true,opacity:.18,side:THREE.DoubleSide}));b.position.y=.95;c.position.set(0,1.55,0);ring.rotation.x=-Math.PI/2;ring.position.y=.06;a.castShadow=true;c.castShadow=true;sprinkler.add(a,b,c,ring);sprinkler.position.copy(sprinkPos);scene.add(sprinkler)}
+        function hotelBuild(){
+            hotel=new THREE.Group();hotel.position.copy(hotelPos);scene.add(hotel);
+            const wallTex=tex("#d9d2c0","#b9b09c",256,10,"#a79b84");wallTex.repeat.set(3,3);
+            const wall=new THREE.MeshStandardMaterial({map:wallTex,roughness:.95}),roofMat=new THREE.MeshStandardMaterial({color:0x49515d}),floorMat=new THREE.MeshStandardMaterial({color:0x6b4e35});
+            const main=new THREE.Mesh(new THREE.BoxGeometry(50,26,34),wall);main.position.set(0,13,0);main.castShadow=main.receiveShadow=true;
+            const tower=new THREE.Mesh(new THREE.BoxGeometry(16,36,16),wall);tower.position.set(-11,18,0);tower.castShadow=true;
+            const roof=new THREE.Mesh(new THREE.BoxGeometry(54,2,38),roofMat);roof.position.set(0,27.5,0);
+            hotel.add(main,tower,roof);
+            boxCol(hotelPos.x,4,hotelPos.z-17,50,8,2);boxCol(hotelPos.x-16,4,hotelPos.z+17,18,8,2);boxCol(hotelPos.x+16,4,hotelPos.z+17,18,8,2);boxCol(hotelPos.x-25,4,hotelPos.z,2,8,34);boxCol(hotelPos.x+25,4,hotelPos.z,2,8,34);
+            const frame=new THREE.Mesh(new THREE.BoxGeometry(7,8,1.2),new THREE.MeshStandardMaterial({color:0x4e3524}));frame.position.set(0,4,17.1);hotel.add(frame);
+            hotelDoor=new THREE.Mesh(new THREE.BoxGeometry(5,7,.5),new THREE.MeshStandardMaterial({color:0x694129}));hotelDoor.position.set(0,3.5,16.35);hotelDoor.castShadow=true;hotel.add(hotelDoor);
+            [-18,-6,6,18].forEach(x=>hotel.add(win(x,13,-17.1),win(x,20,17.1)));
+            const lobbyFloor=new THREE.Mesh(new THREE.BoxGeometry(24,.3,18),floorMat);lobbyFloor.position.set(0,.16,0);hotel.add(lobbyFloor);
+            const bed=new THREE.Group(),bb=new THREE.Mesh(new THREE.BoxGeometry(6,1,8),new THREE.MeshStandardMaterial({color:0x593323})),mat=new THREE.Mesh(new THREE.BoxGeometry(5.6,1.1,7.2),new THREE.MeshStandardMaterial({color:0xece6db})),blank=new THREE.Mesh(new THREE.BoxGeometry(5.7,.5,4),new THREE.MeshStandardMaterial({color:0x3967b0}));bb.position.y=.6;mat.position.y=1.25;blank.position.set(0,1.7,1.2);bed.add(bb,mat,blank);bed.position.set(-10,0,-4);hotel.add(bed);
+            const sofa=new THREE.Group(),sm=new THREE.MeshStandardMaterial({color:0x836d52}),seat=new THREE.Mesh(new THREE.BoxGeometry(7,1.2,3),sm),back=new THREE.Mesh(new THREE.BoxGeometry(7,2.4,.9),sm);seat.position.y=1.2;back.position.set(0,2.3,-1.05);sofa.add(seat,back);sofa.position.set(8,0,-4);hotel.add(sofa);
+            const stand=new THREE.Mesh(new THREE.BoxGeometry(4.4,1.5,1.6),new THREE.MeshStandardMaterial({color:0x262626}));stand.position.set(8,.75,5);hotel.add(stand);
+            tvMesh=new THREE.Mesh(new THREE.PlaneGeometry(4.2,2.5),new THREE.MeshStandardMaterial({color:0x0d1118,emissive:0x000000}));tvMesh.position.set(8,3.2,4.05);hotel.add(tvMesh);
+            tvLight=new THREE.PointLight(0x83eaff,0,20);tvLight.position.set(8,3,2);hotel.add(tvLight);
+            const sign=label("MEGA HOTEL","#ffe8a2","#57390f",6,2);sign.position.set(0,23,18);hotel.add(sign);
+            const lamp=new THREE.PointLight(0xffd9a8,.9,28);lamp.position.set(-3,8,0);hotel.add(lamp);
+            interactables.push({type:"hotelDoor",obj:hotelDoor,r:7},{type:"bed",obj:bed,r:5},{type:"tv",obj:tvMesh,r:4.5});
+        }
+        function win(x,y,z){const w=new THREE.Mesh(new THREE.PlaneGeometry(5,4),new THREE.MeshStandardMaterial({color:0x5db8f7,emissive:0x204060,transparent:true,opacity:.75}));w.position.set(x,y,z);if(z<0)w.rotation.y=Math.PI;return w}
+        function garageBuild(){
+            const g=new THREE.Group();g.position.copy(garagePos);scene.add(g);
+            const body=new THREE.Mesh(new THREE.BoxGeometry(20,10,18),new THREE.MeshStandardMaterial({color:0xb7b9bd}));body.position.set(0,5,0);body.castShadow=true;
+            const roof=new THREE.Mesh(new THREE.BoxGeometry(22,1.5,20),new THREE.MeshStandardMaterial({color:0x565e68}));roof.position.set(0,10.8,0);
+            const door=new THREE.Mesh(new THREE.BoxGeometry(8,7.5,.6),new THREE.MeshStandardMaterial({color:0x2d3038}));door.position.set(0,3.8,9.2);g.add(body,roof,door);const s=label("GARAGE","#dff6ff","#183242",4.2,1.5);s.position.set(0,9,10);g.add(s);
+            boxCol(garagePos.x,4,garagePos.z-9,20,8,2);boxCol(garagePos.x-10,4,garagePos.z,2,8,18);boxCol(garagePos.x+10,4,garagePos.z,2,8,18);boxCol(garagePos.x,7.5,garagePos.z,20,1,18);
+            car=new THREE.Group();const bm=new THREE.MeshStandardMaterial({color:0x111111,metalness:.7,roughness:.25}),gm=new THREE.MeshStandardMaterial({color:0x4aa4d9,transparent:true,opacity:.78});
+            const base=new THREE.Mesh(new THREE.BoxGeometry(7.6,1.4,3.6),bm),cabin=new THREE.Mesh(new THREE.BoxGeometry(4.2,1.8,3),gm);base.position.y=1.3;cabin.position.set(-.2,2.25,0);car.add(base,cabin);
+            for(let ix=-1;ix<=1;ix+=2)for(let iz=-1;iz<=1;iz+=2){const w=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.55,18),new THREE.MeshStandardMaterial({color:0x1a1a1a}));w.rotation.z=Math.PI/2;w.position.set(ix*2.4,.65,iz*1.75);car.add(w)}
+            car.position.copy(garagePos).add(new THREE.Vector3(0,0,1));car.rotation.y=-Math.PI/2;scene.add(car);interactables.push({type:"car",obj:car,r:5.5});
+        }
+        function heliBuild(){
+            const pad=new THREE.Mesh(new THREE.CylinderGeometry(18,18,.5,48),new THREE.MeshStandardMaterial({color:0x4b5058}));pad.position.copy(helipadPos).setY(.25);scene.add(pad);
+            const h=label("H","#ffffff","#6b1111",8,6);h.position.copy(helipadPos).setY(.6);h.rotation.x=-Math.PI/2;scene.add(h);
+            helicopter=new THREE.Group();const bodyMat=new THREE.MeshStandardMaterial({color:0xc81d25,metalness:.45,roughness:.3}),glassMat=new THREE.MeshStandardMaterial({color:0x7be6ff,transparent:true,opacity:.72});
+            const body=new THREE.Mesh(new THREE.CapsuleGeometry(1.5,5,8,18),bodyMat),cock=new THREE.Mesh(new THREE.SphereGeometry(1.55,18,18),glassMat),tail=new THREE.Mesh(new THREE.BoxGeometry(4.8,.48,.48),bodyMat),fin=new THREE.Mesh(new THREE.BoxGeometry(.3,1.6,1.2),bodyMat),rotPole=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,1.2,10),new THREE.MeshStandardMaterial({color:0x2b2b2b})),rotor=new THREE.Mesh(new THREE.BoxGeometry(11,.08,.32),new THREE.MeshStandardMaterial({color:0x232323})),tailRot=new THREE.Mesh(new THREE.BoxGeometry(.1,2.3,.28),new THREE.MeshStandardMaterial({color:0x232323}));
+            body.rotation.z=Math.PI/2;cock.position.set(2.3,.2,0);cock.scale.set(1.1,.9,.95);tail.position.set(-4.4,.2,0);fin.position.set(-6.3,1,0);rotPole.position.y=1.55;rotor.position.y=2.15;rotor.name="mainRotor";tailRot.position.set(-6.75,.45,0);tailRot.name="tailRotor";
+            helicopter.add(body,cock,tail,fin,rotPole,rotor,tailRot,skid(1),skid(-1),support(-1.8,1),support(1.4,1),support(-1.8,-1),support(1.4,-1));
+            helicopter.position.copy(helipadPos).setY(3.2);scene.add(helicopter);interactables.push({type:"heli",obj:helicopter,r:7.5});
+        }
+        function skid(z){const s=new THREE.Mesh(new THREE.BoxGeometry(6,.15,.15),new THREE.MeshStandardMaterial({color:0x2b2b2b}));s.position.set(0,-1.85,z);return s}
+        function support(x,z){const s=new THREE.Mesh(new THREE.BoxGeometry(.15,1.5,.15),new THREE.MeshStandardMaterial({color:0x2b2b2b}));s.position.set(x,-1.1,z);return s}
+        function forestBuild(){for(let i=0;i<42;i++){const x=forestPos.x+Math.random()*110-55,z=forestPos.z+Math.random()*110-55;if(new THREE.Vector3(x,0,z).distanceTo(hotelPos)<38)continue;tree(x,z,5+Math.random()*5)}for(let i=0;i<16;i++)tree(Math.random()*400-200,Math.random()*400-200,4+Math.random()*6)}
+        function tree(x,z,h){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.45,.65,h,10),new THREE.MeshStandardMaterial({color:0x6a442b})),top=new THREE.Mesh(new THREE.ConeGeometry(2.9,h*1.25,12),new THREE.MeshStandardMaterial({color:0x2f7d35}));trunk.position.set(x,h/2,z);top.position.set(x,h+3,z);trunk.castShadow=top.castShadow=true;scene.add(trunk,top);const c={minX:x-1.3,maxX:x+1.3,minZ:z-1.3,maxZ:z+1.3};colliders.push(c);outdoor.push(c)}
+        function animalBuild(){[[-146,116],[-162,132],[-126,156],[70,175],[96,168]].forEach((p,i)=>{const a=new THREE.Group(),col=i%2?0xdfdfdf:0x9c7a56,body=new THREE.Mesh(new THREE.BoxGeometry(2.3,1.3,1.2),new THREE.MeshStandardMaterial({color:col})),head=new THREE.Mesh(new THREE.BoxGeometry(.9,.8,.8),new THREE.MeshStandardMaterial({color:col}));body.position.y=1.2;head.position.set(1.45,1.55,0);a.add(body,head);for(let k=0;k<4;k++){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,1,8),new THREE.MeshStandardMaterial({color:0x473322}));leg.position.set(k<2?-.7:.7,.5,k%2? .35:-.35);a.add(leg)}a.position.set(p[0],0,p[1]);a.userData.base=a.position.clone();a.userData.phase=Math.random()*Math.PI*2;a.userData.speed=.3+Math.random()*.2;scene.add(a);animals.push(a)})}
+        function keysOrbs(){key("hotelKey","Hotel Key",forestPos.x+20,1.2,forestPos.z-18,0xffd24a);key("heliKey","Helicopter Key",garagePos.x-6,1.2,garagePos.z-1,0x78f7ff);for(let i=0;i<goal;i++){const o=new THREE.Mesh(new THREE.IcosahedronGeometry(.7,0),new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(Math.random(),.78,.58),emissive:0x224455,roughness:.22}));o.position.set(i<22?Math.cos(i/goal*Math.PI*2)*(16+Math.random()*9):Math.random()*420-210,i<22?1.1:8+Math.random()*12,i<22?Math.sin(i/goal*Math.PI*2)*(16+Math.random()*9):Math.random()*420-210);o.userData.baseY=o.position.y;o.userData.f=Math.random()*Math.PI*2;scene.add(o);orbs.push(o)}}
+        function key(type,name,x,y,z,color){const g=new THREE.Group(),ring=new THREE.Mesh(new THREE.TorusGeometry(.35,.08,10,24),new THREE.MeshStandardMaterial({color,emissive:color,metalness:.8,roughness:.2})),shaft=new THREE.Mesh(new THREE.BoxGeometry(1.2,.12,.12),new THREE.MeshStandardMaterial({color})),t1=new THREE.Mesh(new THREE.BoxGeometry(.15,.3,.12),new THREE.MeshStandardMaterial({color})),t2=t1.clone();shaft.position.x=.8;t1.position.set(1.2,-.18,0);t2.position.set(.95,-.18,0);g.add(ring,shaft,t1,t2);g.position.set(x,y,z);g.userData.type=type;scene.add(g);interactables.push({type,obj:g,r:4.5,name})}
+        function zombieBuild(){[[-35,32],[28,24],[85,-10],[140,110],[-75,145],[32,140]].forEach((p,i)=>{const z=new THREE.Group(),skin=new THREE.MeshStandardMaterial({color:0x87a885}),cloth=new THREE.MeshStandardMaterial({color:i%2?0x4e4a5f:0x6f4d3a}),body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,1,6,10),cloth),head=new THREE.Mesh(new THREE.SphereGeometry(.3,16,16),skin),a1=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.9,8),skin),a2=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.9,8),skin));body.position.y=1.15;head.position.y=2.2;a1.position.set(-.6,1.4,0);a2.position.set(.6,1.4,0);a1.rotation.z=.85;a2.rotation.z=-.85;z.add(body,head,a1,a2);z.position.set(p[0],0,p[1]);z.userData.home=z.position.clone();z.userData.off=Math.random()*Math.PI*2;scene.add(z);zombies.push(z)})}
+        function policeBuild(){
+            [[180,120],[200,90],[170,65]].forEach((p,i)=>{
+                const squad=new THREE.Group();
+                const body=new THREE.Mesh(new THREE.BoxGeometry(2.8,1.1,1.6),new THREE.MeshStandardMaterial({color:0x183e8a}));
+                const roof=new THREE.Mesh(new THREE.BoxGeometry(1.5,.8,1.3),new THREE.MeshStandardMaterial({color:0xffffff}));
+                const lightBar=new THREE.Mesh(new THREE.BoxGeometry(.9,.18,.18),new THREE.MeshStandardMaterial({color:0xff4444,emissive:0x220000}));
+                body.position.y=1;roof.position.set(-.2,1.8,0);lightBar.position.set(-.1,2.25,0);
+                squad.add(body,roof,lightBar);
+                squad.position.set(p[0],0,p[1]);
+                squad.userData.home=squad.position.clone();
+                squad.userData.phase=i*1.7;
+                scene.add(squad);
+                police.push(squad);
+            });
+        }
+        function rainBuild(){rainGroup=new THREE.Group();const geo=new THREE.BoxGeometry(.05,.9,.05),mat=new THREE.MeshBasicMaterial({color:0xa8d8ff,transparent:true,opacity:.55});for(let i=0;i<260;i++){const d=new THREE.Mesh(geo,mat);rainReset(d,true);rainGroup.add(d)}rainGroup.visible=false;scene.add(rainGroup)}
+        function rainReset(d,rand){d.position.set(player?player.position.x+(Math.random()*90-45):0,rand?10+Math.random()*38:36+Math.random()*10,player?player.position.z+(Math.random()*90-45):0)}
+        function boxCol(x,y,z,w,h,d,show=false,col=0x000000){if(show){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col}));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;scene.add(m)}const c={minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2};colliders.push(c);outdoor.push(c);return c}
+        function label(text,bg,fg,w,h){const c=document.createElement("canvas");c.width=512;c.height=256;const x=c.getContext("2d");x.fillStyle=bg;x.fillRect(0,0,512,256);x.strokeStyle=fg;x.lineWidth=16;x.strokeRect(8,8,496,240);x.fillStyle=fg;x.font="bold 96px Trebuchet MS";x.textAlign="center";x.textBaseline="middle";x.fillText(text,256,128);return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(c),transparent:true}))}
+        function controls(){
+            keyState={};
+            addEventListener("keydown",e=>{keyState[e.code]=true;if(e.code==="KeyE")interact();if(e.code==="KeyP"&&(inHeli||inCar))openMap();if(e.code==="KeyH")quickHeli();if(e.code==="Escape"){closeTv();closeMap()}});
+            addEventListener("keyup",e=>keyState[e.code]=false);
+            addEventListener("mousemove",e=>{if(!isMobile&&document.pointerLockElement){yaw-=e.movementX*.0028;pitch-=e.movementY*.002;pitch=Math.max(-.6,Math.min(.55,pitch))}});
+            if(isMobile){const joy=document.getElementById("joy"),knob=document.getElementById("knob");joy.ontouchstart=e=>{joyOn=true;joyStart={x:e.touches[0].clientX,y:e.touches[0].clientY}};ontouchmove=e=>{if(!joyOn)return;const dx=e.touches[0].clientX-joyStart.x,dy=e.touches[0].clientY-joyStart.y,dist=Math.min(Math.hypot(dx,dy),42),ang=Math.atan2(dy,dx);knob.style.transform=`translate(${Math.cos(ang)*dist}px,${Math.sin(ang)*dist}px)`;moveVec.set(-Math.cos(ang)*(dist/42),0,-Math.sin(ang)*(dist/42))};ontouchend=()=>{joyOn=false;knob.style.transform="translate(0,0)";moveVec.set(0,0,0)}}
+            setInterval(()=>{if(!isMobile){moveVec.set(0,0,0);if(keyState["KeyW"])moveVec.z+=1;if(keyState["KeyS"])moveVec.z-=1;if(keyState["KeyA"])moveVec.x+=1;if(keyState["KeyD"])moveVec.x-=1}},16);
+            addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)})
+        }
+        function startAudio(){audioReady=true}
+        function tone(f,d,t="sine",v=.03){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!window.__ctx)window.__ctx=new C();const c=window.__ctx;if(c.state==="suspended")c.resume();const o=c.createOscillator(),g=c.createGain();o.type=t;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(c.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+d);o.stop(c.currentTime+d)}catch(e){}}
+        function ui(){document.getElementById("lives").innerText=lives;document.getElementById("score").innerText=score;document.getElementById("wallet").innerText=wallet;document.getElementById("tod").innerText=isNight?"Night":"Day";document.getElementById("status").innerText=`Hotel key: ${hotelKey?"found":"missing"} | Helicopter key: ${heliKey?"found":"missing"} | Vehicle: ${inHeli?"helicopter":inCar?"Mercedes":"on foot"} | Police: ${isJailed?`jail ${Math.ceil(jailTimer)}s`:policeAlert?"tracing you":"calm"}`}
+        function hint(t){document.getElementById("hinttxt").innerText=t}
+        function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.033);move(dt);sprinklerTick(dt);orbTick(dt);zombieTick(dt);animalTick(dt);policeTick(dt);rainTick(dt);worldTick(dt);cameraTick();renderer.render(scene,camera)}
+        function move(dt){
+            if(won||sleeping||isJailed)return;const runBoost=!inHeli&&!inCar&&keyState["ShiftLeft"]?1.8:1;const sp=inHeli?0.95:inCar?0.52:0.23*runBoost;let dir=moveVec.clone();if(dir.lengthSq()>.0001)dir.normalize();let step=dir.applyAxisAngle(new THREE.Vector3(0,1,0),yaw).multiplyScalar(sp*(dt*60));
+            if(autopilot&&(inHeli||inCar)){const v=inHeli?helicopter:car,d=autopilot.clone().sub(v.position);if(inCar)d.y=0;if(d.length()<2.5){autopilot=null;hint(`${inHeli?"Helicopter":"Mercedes"} autopilot arrived.`)}else step=d.normalize().multiplyScalar(sp*(dt*60))}
+            if(inHeli){const oldPos=helicopter.position.clone();helicopter.position.add(step);helicopter.position.y=THREE.MathUtils.lerp(helicopter.position.y,15+Math.sin(performance.now()*.003)*1.5,.03);if(step.lengthSq()>.0001)helicopter.rotation.y=Math.atan2(step.x,step.z);player.position.copy(helicopter.position).setY(helicopter.position.y-1.8);checkHeliCrash(oldPos,step)}
+            else if(inCar){const next=car.position.clone().add(step);if(!hit(next,2.8))car.position.copy(next).setY(0);if(step.lengthSq()>.0001){car.rotation.y=Math.atan2(step.x,step.z);player.position.copy(car.position)}}
+            else{const next=player.position.clone().add(step);next.y=0;if(!hit(next,1.1))player.position.copy(next);if(step.lengthSq()>.0001)player.rotation.y=Math.atan2(step.x,step.z)}
+        }
+        function hit(p,pad){return colliders.some(c=>p.x>c.minX-pad&&p.x<c.maxX+pad&&p.z>c.minZ-pad&&p.z<c.maxZ+pad)}
+        function sprinklerTick(dt){
+            sprinkler.rotation.y+=.028;sprinklerCd=Math.max(0,sprinklerCd-dt);const r=helicopter.getObjectByName("mainRotor"),tr=helicopter.getObjectByName("tailRotor");if(r)r.rotation.y+=inHeli?1.05:.18;if(tr)tr.rotation.x+=inHeli?1.25:.18;
+            for(let i=0;i<4;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.12+Math.random()*.05,8,8),new THREE.MeshBasicMaterial({color:0x7ce8ff,transparent:true,opacity:.8})),a=sprinkler.rotation.y+(Math.random()-.5)*.25,lift=.22+Math.random()*.12,s=.72+Math.random()*.18;p.position.copy(sprinkler.position).add(new THREE.Vector3(0,1.55,0));p.userData.vel=new THREE.Vector3(Math.sin(a)*s,lift,Math.cos(a)*s);p.userData.life=1.2;water.push(p);scene.add(p)}
+            const headY=player.position.y+(inHeli?0.5:2.2),body=new THREE.Vector3(player.position.x,player.position.y+1.1,player.position.z);
+            for(let i=water.length-1;i>=0;i--){const p=water[i];p.position.addScaledVector(p.userData.vel,dt*60);p.userData.vel.y-=.016;p.userData.life-=dt;p.material.opacity=Math.max(0,p.userData.life*.75);const bodyHit=p.position.distanceTo(body)<1.1,headHit=Math.abs(p.position.x-player.position.x)<1.05&&Math.abs(p.position.z-player.position.z)<1.05&&p.position.y>headY&&p.position.y<headY+1.8;if(!inHotel&&!inHeli&&sprinklerCd<=0&&(bodyHit||headHit)){sprinklerCd=1.1;damage(1,headHit?"Danger! Water passed above your head and still cut one life.":"Danger! Sprinkler water hit your body and cut one life.")}if(p.position.y<0||p.userData.life<=0){scene.remove(p);water.splice(i,1)}}
+            if(!inHotel&&!inHeli&&player.position.distanceTo(sprinkler.position)<4.5&&sprinklerCd<=0){sprinklerCd=1.2;damage(1,"Too close to the sprinkler shower. Life still cuts near the top spray.")}
+        }
+        function orbTick(dt){for(let i=orbs.length-1;i>=0;i--){const o=orbs[i];o.userData.f+=dt*2.2;o.rotation.x+=dt*1.1;o.rotation.y+=dt*1.5;o.position.y=o.userData.baseY+Math.sin(o.userData.f)*.35;const c=inHeli?helicopter.position:player.position,reach=inHeli?3.3:1.6;if(c.distanceTo(o.position)<reach){scene.remove(o);orbs.splice(i,1);score++;wallet+=inHeli?15:8;tone(inHeli?740:620,.18,"triangle",.04);ui();if(score===1)hint("Great. Keep collecting orbs. The helicopter reaches sky orbs faster.")}}}
+        function zombieTick(dt){zombieCd=Math.max(0,zombieCd-dt);zombies.forEach((z,i)=>{const nearPlayer=!inHotel&&!inHeli&&z.position.distanceTo(player.position)<28,target=nearPlayer?player.position:z.userData.home.clone().add(new THREE.Vector3(Math.sin(performance.now()*.0006+z.userData.off+i)*8,0,Math.cos(performance.now()*.0007+z.userData.off)*8)),step=target.clone().sub(z.position);step.y=0;if(step.lengthSq()>.04){step.normalize().multiplyScalar((isNight?0.1:0.07)*dt*60);const next=z.position.clone().add(step),nearHotel=next.x>hotelPos.x-27&&next.x<hotelPos.x+27&&next.z>hotelPos.z-19&&next.z<hotelPos.z+19;if(!nearHotel){z.position.copy(next);z.rotation.y=Math.atan2(step.x,step.z)}}if(!inHotel&&!inHeli&&z.position.distanceTo(player.position)<1.75&&zombieCd<=0){zombieCd=1.4;damage(1,"A zombie caught you outside. Reach the hotel or escape by helicopter.")}})}
+        function animalTick(dt){animals.forEach((a,i)=>{a.userData.phase+=dt*a.userData.speed;a.position.x=a.userData.base.x+Math.sin(a.userData.phase+i)*1.8;a.position.z=a.userData.base.z+Math.cos(a.userData.phase*.85+i)*1.8;a.rotation.y=a.userData.phase})}
+        function policeTick(dt){
+            if(isJailed){jailTimer=Math.max(0,jailTimer-dt);player.position.set(hotelPos.x+5,0,hotelPos.z+4);if(jailTimer<=0){isJailed=false;policeAlert=false;helicopterCrashed=false;hint("You are free again. Do not crash the helicopter.");}ui();return}
+            police.forEach((unit,i)=>{
+                const target=policeAlert?(inHeli?helicopter.position:player.position):unit.userData.home.clone().add(new THREE.Vector3(Math.sin(performance.now()*.0005+i)*6,0,Math.cos(performance.now()*.0005+i)*6));
+                const step=target.clone().sub(unit.position);step.y=0;
+                if(step.lengthSq()>.05){step.normalize().multiplyScalar((policeAlert?0.16:0.05)*dt*60);unit.position.add(step);unit.rotation.y=Math.atan2(step.x,step.z)}
+                const red=unit.children[2];if(red&&policeAlert)red.material.emissive.set((Math.sin(performance.now()*.02+i)>0)?0xaa0000:0x0000aa);else if(red)red.material.emissive.set(0x000000);
+                if(policeAlert&&!inHeli&&unit.position.distanceTo(player.position)<2.2){isJailed=true;jailTimer=60;inCar=false;autopilot=null;hint("Police caught you. You are in jail for 1 minute.");tone(120,.5,"sawtooth",.06);player.position.set(hotelPos.x+5,0,hotelPos.z+4);ui();}
+            });
+        }
+        function rainTick(dt){rainGroup.visible=isNight;if(!isNight)return;rainGroup.children.forEach(d=>{d.position.y-=(1.5+Math.random()*.8)*dt*30;d.position.x-=.12*dt*30;if(d.position.y<0)rainReset(d,false)})}
+        function worldTick(dt){inHotel=hotelKey&&player.position.x>hotelPos.x-22&&player.position.x<hotelPos.x+22&&player.position.z>hotelPos.z-14&&player.position.z<hotelPos.z+14;scene.background.set(isNight?0x071120:0x86c6ff);scene.fog.color.set(isNight?0x0c1830:0x95cfff);scene.fog.density=isNight?0.0062:0.0038;sun.intensity=THREE.MathUtils.lerp(sun.intensity,isNight?0.18:1.45,.05);amb.intensity=THREE.MathUtils.lerp(amb.intensity,isNight?0.26:0.75,.05);moon.intensity=THREE.MathUtils.lerp(moon.intensity,isNight?0.82:0.08,.05);if(tvMesh){tvMesh.material.color.set(tvOn?0x8fdcff:0x0d1118);tvMesh.material.emissive.set(tvOn?0x2c607a:0x000000)}if(tvLight)tvLight.intensity=tvOn?1.5:0;if(inHeli&&score>=goal&&helicopter.position.y>13&&!policeAlert)end(true,`${userName} found both keys, conquered the giant hotel, collected ${score} orbs, and flew away saying "bye bye" to the zombies and sprinkler.`);hintTick()}
+        function hintTick(){if(isJailed)return hint(`Police jailed you. Wait ${Math.ceil(jailTimer)} seconds.`);if(policeAlert&&!inHeli)return hint("Police are tracing you from the helicopter crash. Hold Shift and run fast.");let n=null,dist=1e9;interactables.forEach(i=>{if(!i.obj.parent&&i.type!=="tv")return;const p=new THREE.Vector3();i.obj.getWorldPosition(p);const d=p.distanceTo(player.position);if(d<i.r&&d<dist){dist=d;n=i}});if(n){if(n.type==="hotelKey")return hint("Press E to pick up the hotel key.");if(n.type==="heliKey")return hint("Press E to pick up the helicopter key.");if(n.type==="hotelDoor")return hint(hotelKey?"Press E to enter the giant hotel. Zombies cannot enter.":"The hotel is locked. Find the hotel key first.");if(n.type==="bed")return hint("Press E on the bed to sleep. Sleep once for rainy night, again for day.");if(n.type==="tv")return hint("Press E near the TV to turn it on or off.");if(n.type==="heli")return hint(heliKey?"Press E or H to enter the helicopter and say bye bye to the zombie and sprinkler.":"Find the helicopter key before entering.");if(n.type==="car")return hint("Press E near the Mercedes to enter or exit. Use P for autopilot.")}if(inHeli)return hint(score>=goal&&!policeAlert?"You have enough orbs. Fly high to finish the escape.":"Collect more sky orbs. Press P for autopilot.");if(inHotel)return hint("You are safe inside the hotel. Use the TV or bed.");if(!hotelKey)return hint("Search the forest for the hotel key.");if(!heliKey)return hint("Search the garage for the helicopter key.");if(score<goal)return hint("Collect more orbs on land or in the sky.");hint("Everything is ready. Enter the helicopter and fly away.")}
+        function cameraTick(){const t=inHeli?helicopter.position:inCar?car.position:player.position,d=inHeli?15:inCar?9:7,h=inHeli?6:inCar?4:4.2,des=new THREE.Vector3(t.x-Math.sin(yaw)*d,t.y+h+pitch*4,t.z-Math.cos(yaw)*d);camera.position.lerp(des,.14);camera.lookAt(t.x,t.y+(inHeli?1.6:1.9),t.z)}
+        function damage(n,msg){if(won)return;lives=Math.max(0,lives-n);tone(180,.22,"sawtooth",.055);player.position.copy(spawn);autopilot=null;ui();hint(msg);if(lives<=0)end(false,`${userName} was defeated by the sprinkler world. Try again.`)}
+        function checkHeliCrash(oldPos,step){
+            if(!inHeli||!helicopter)return;
+            const fast=step.length()>0.72;
+            const nearGround=helicopter.position.y<9;
+            const outBounds=Math.abs(helicopter.position.x)>world/2-18||Math.abs(helicopter.position.z)>world/2-18;
+            if((nearGround&&fast&&(hit(helicopter.position,2.6)||helicopter.position.distanceTo(hotelPos)<24||helicopter.position.distanceTo(garagePos)<14))||outBounds){
+                helicopter.position.copy(oldPos);
+                inHeli=false;
+                helicopterCrashed=true;
+                policeAlert=true;
+                autopilot=null;
+                player.position.copy(helicopter.position).add(new THREE.Vector3(3,0,0));
+                hint("Helicopter crash! Police are tracing you. Run fast or you will go to jail for 1 minute.");
+                tone(90,.45,"sawtooth",.07);
+                ui();
+            }
+        }
+        function interact(){if(won)return;startAudio();let n=null,dist=1e9;interactables.forEach(i=>{if(!i.obj.parent&&i.type!=="tv")return;const p=new THREE.Vector3();i.obj.getWorldPosition(p);const d=p.distanceTo(player.position);if(d<i.r&&d<dist){dist=d;n=i}});if(!n)return;
+            if(n.type==="hotelKey"){hotelKey=true;scene.remove(n.obj);interactables=interactables.filter(i=>i!==n);wallet+=50;tone(620,.22,"triangle",.05);ui();hint("Hotel key collected. The giant hotel can now open.");return}
+            if(n.type==="heliKey"){heliKey=true;scene.remove(n.obj);interactables=interactables.filter(i=>i!==n);wallet+=80;tone(760,.22,"triangle",.05);ui();hint("Helicopter key collected. The helicopter is now activated.");return}
+            if(n.type==="hotelDoor"){if(!hotelKey)return hint("The hotel is locked. The wall is hard and you cannot cross it without the key.");player.position.set(hotelPos.x,0,hotelPos.z+8);inHotel=true;hotelDoor.visible=false;tone(380,.15,"square",.03);hint("Welcome inside the giant hotel. Zombies cannot enter here.");return}
+            if(n.type==="bed"){sleeping=true;hint(isNight?"You slept and woke up in the bright day.":"You slept and woke up at rainy night.");tone(isNight?320:250,.35,"sine",.04);setTimeout(()=>{isNight=!isNight;sleeping=false;ui();document.getElementById("tvscreen").innerText=tvOn?(isNight?"RAINY NIGHT MOVIE MODE":"DAYTIME NEWS MODE"):"TV IS OFF"},500);return}
+            if(n.type==="tv")return openTv();
+            if(n.type==="heli"){if(!heliKey)return hint("The helicopter will not start until you find its key.");inHeli=!inHeli;inCar=false;autopilot=null;if(inHeli){player.position.copy(helicopter.position).setY(helicopter.position.y-1.8);hint("Bye bye, zombies and sprinkler. Collect sky orbs and escape.");tone(520,.12,"sawtooth",.04);setTimeout(()=>tone(620,.12,"sawtooth",.04),120)}else{helicopter.position.y=Math.max(3.2,helicopter.position.y);player.position.copy(helicopter.position).add(new THREE.Vector3(5,0,0));if(helicopterCrashed){policeAlert=true;hint("Police traced you from the helicopter crash. Run fast or they will jail you.");}else{hint("You left the helicopter.")}}ui();return}
+            if(n.type==="car"){inCar=!inCar;inHeli=false;autopilot=null;if(inCar){player.position.copy(car.position);hint("You entered the Mercedes. Press P for autopilot.");tone(210,.2,"square",.035)}else{player.position.copy(car.position).add(new THREE.Vector3(3,0,0));hint("You left the Mercedes.")}ui()}
+        }
+        function quickHeli(){if(player.position.distanceTo(helicopter.position)<8)interact()}
+        function openTv(){document.getElementById("tv").style.display="flex";if(!isMobile)document.exitPointerLock?.()}
+        function closeTv(){document.getElementById("tv").style.display="none";if(!isMobile&&!won)document.body.requestPointerLock?.()}
+        function toggleTv(on){tvOn=on;document.getElementById("tvscreen").innerText=on?(isNight?"RAINY NIGHT MOVIE MODE":"DAYTIME NEWS MODE"):"TV IS OFF";tone(on?540:260,.16,"triangle",.035);ui()}
+        function openMap(){document.getElementById("map").style.display="flex";if(!isMobile)document.exitPointerLock?.()}
+        function closeMap(){document.getElementById("map").style.display="none";if(!isMobile&&!won)document.body.requestPointerLock?.()}
+        function setAutopilot(p){const pts={hotel:hotelPos.clone().add(new THREE.Vector3(0,inHeli?14:0,24)),helipad:helipadPos.clone().add(new THREE.Vector3(0,inHeli?16:0,0)),garage:garagePos.clone().add(new THREE.Vector3(0,inHeli?14:0,14)),forest:forestPos.clone().add(new THREE.Vector3(0,inHeli?16:0,0)),lake:lakePos.clone().add(new THREE.Vector3(0,inHeli?16:0,0)),sprinkler:sprinkPos.clone().add(new THREE.Vector3(0,inHeli?18:0,20))};autopilot=pts[p]||null;closeMap();hint(`Autopilot set to ${p}.`)}
+        function end(success,text){won=true;document.getElementById("overlay").style.display="flex";document.getElementById("startcard").style.display="none";document.getElementById("endcard").style.display="block";document.getElementById("endtitle").innerText=success?"YOU ESCAPED":"GAME OVER";document.getElementById("endtxt").innerText=text;document.exitPointerLock?.();tone(success?780:150,.25,success?"triangle":"sawtooth",.06);setTimeout(()=>tone(success?980:120,.28,success?"triangle":"sawtooth",.05),220)}
+        window.preStart=preStart;window.toggleTv=toggleTv;window.closeTv=closeTv;window.closeMap=closeMap;window.setAutopilot=setAutopilot;
+    </script>
+</body>
+</html>
